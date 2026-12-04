@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+import { evaluate, normalizePlot } from './evaluate'
+import { officeRoadTier, roadSetback } from './rules'
+import { shapeArea, type Ring } from './geom'
+import type { Inputs, SiteContext } from './types'
+
+const SITE: SiteContext = { riverDistance: 300, goldStationDistance: 370, btsStationDistance: 700, otherRoadEdges: [], frontageNearRoad: true }
+const RECT: Ring = [[0, 0], [40, 0], [40, 80], [0, 80]] // frontage = edge 0 along y = 0
+const L: Ring = [[0, 0], [40, 0], [40, 35], [20, 35], [20, 80], [0, 80]] // concave L, 2,300 m²
+
+const base = (over: Partial<Inputs> = {}): Inputs => ({ plot: RECT, frontIdx: 0, row: 30, type: 'condo', stationMode: 'ignore', opShare: 1, site: SITE, ...over })
+const near = (a: number, b: number, tol = 1) => expect(Math.abs(a - b)).toBeLessThanOrEqual(tol)
+
+describe('rules', () => {
+  it('road setback switches at 10 m and 20 m', () => {
+    expect(roadSetback(8).fromBoundary).toBeCloseTo(2) // 6 m from centreline − 4 m half-width
+    expect(roadSetback(10).fromBoundary).toBeCloseTo(1)
+    expect(roadSetback(20).fromBoundary).toBeCloseTo(2)
+    expect(roadSetback(20.1).fromBoundary).toBeCloseTo(2)
+    expect(roadSetback(16).fromBoundary).toBeCloseTo(1.6)
+  })
+  it('office tiers need both road width and frontage (ข้อ ๑๕ (๑๒) + ข้อ ๓๖)', () => {
+    expect(officeRoadTier(30, 40).cap).toBe(10_000)
+    expect(officeRoadTier(29.9, 40).cap).toBe(5_000)
+    expect(officeRoadTier(30, 25).cap).toBe(5_000) // 30 m road but side < 30 m
+    expect(officeRoadTier(15.9, 40).cap).toBe(2_000)
+    expect(officeRoadTier(11.9, 40).cap).toBe(1_000)
+  })
+})
+
+describe('hand-worked example: 40 × 80 m, ROW 30 m, condo', () => {
+  const ev = evaluate(base())
+  it('FAR ceiling and envelope', () => {
+    expect(ev.ok).toBe(true)
+    expect(ev.plotArea).toBe(3200)
+    expect(ev.caps.farGfa).toBe(19_200)
+    near(ev.envelopes.hr.area, 28 * 68, 0.5)
+    expect(ev.envelopes.hr.frontHeight).toBe(72) // local road-plane limit at the 6 m line
+    near(ev.envelopes.lr.area, 34 * 75, 0.5) // 2 m front (ROW > 20), 3 m sides
+  })
+  it('concept A fills the 6 m footprint: 10 floors, FAR binds', () => {
+    const a = ev.concepts.find((c) => c.id === 'block')!
+    near(a.footprint, 1904, 0.5)
+    expect(a.floors.length).toBe(10)
+    near(a.gfa, 19_040, 5)
+    expect(a.height).toBeCloseTo(32)
+    expect(a.checks.find((c) => c.id === 'far')!.status).toBe('pass')
+    expect(a.checks.find((c) => c.id === 'open')!.status).toBe('pass')
+  })
+  it('concept B: 2-floor podium + 22 × 44 m tower at the back', () => {
+    const b = ev.concepts.find((c) => c.id === 'tower')!
+    expect(b.masses).toHaveLength(2)
+    near(shapeArea(b.masses[1].shape), 968, 0.5)
+    expect(b.masses[1].floors).toBe(15)
+    near(b.gfa, 3808 + 15 * 968, 5)
+    expect(b.checks.find((c) => c.id === 'plane')!.status).toBe('pass')
+  })
+  it('concept C stays under 23 m and 10,000 m²', () => {
+    const c = ev.concepts.find((x) => x.id === 'low')!
+    expect(c.height).toBeLessThan(23)
+    expect(c.gfa).toBeLessThan(10_000)
+    expect(c.floors.length).toBe(7)
+    expect(c.classification.highRise || c.classification.specialLarge).toBe(false)
+  })
+  it('every concept: floor schedule = masses = GFA', () => {
+    for (const c of ev.concepts) {
+      const fromFloors = c.floors.reduce((s, f) => s + f.area, 0)
+      const fromMasses = c.masses.reduce((s, m) => s + m.floors * shapeArea(m.shape), 0)
+      near(fromFloors, c.gfa, 0.01)
+      near(fromMasses, c.gfa, 0.01)
+      expect(c.gfa).toBeLessThanOrEqual(ev.caps.farGfa + 0.01)
+    }
+  })
+})
+
+describe('office: 29.9 m vs 30 m and the station exception', () => {
+  it('30 m road → 10,000 m² cap binds', () => {
+    const ev = evaluate(base({ type: 'office' }))
+    expect(ev.caps.gfaCap).toBe(10_000)
+    expect(ev.caps.binding).toMatch(/office use cap/)
+  })
+  it('29.9 m road → 5,000 m²; relying on the station restores 10,000 m² as Needs verification', () => {
+    const ev = evaluate(base({ type: 'office', row: 29.9 }))
+    expect(ev.caps.gfaCap).toBe(5_000)
+    const rely = evaluate(base({ type: 'office', row: 29.9, stationMode: 'rely' }))
+    expect(rely.caps.gfaCap).toBe(10_000)
+    for (const c of rely.concepts) {
+      expect(c.checks.find((x) => x.id === 'use')!.status).toBe(c.gfa > 5_000 ? 'verify' : 'pass')
+    }
+    expect(rely.concepts.some((c) => c.gfa > 5_000)).toBe(true)
+  })
+  it('operating area kept separate from GFA', () => {
+    const ev = evaluate(base({ type: 'office', opShare: 0.8 }))
+    expect(ev.caps.gfaCap).toBe(10_000 / 0.8)
+  })
+  it('tower disappears with a reason when the podium uses up a 5,000 m² cap', () => {
+    const ev = evaluate(base({ type: 'office', row: 29.9 }))
+    expect(ev.concepts.find((c) => c.id === 'tower')).toBeUndefined()
+    expect(ev.unavailable.find((u) => u.id === 'tower')!.reason).toMatch(/podium/)
+  })
+})
+
+describe('L-shaped plot', () => {
+  const ev = evaluate(base({ plot: L }))
+  it('envelope follows the concave outline', () => {
+    expect(ev.plotArea).toBe(2300)
+    // 6 m from neighbours: lower arm [6,34]×[6,29] ∪ upper arm [6,14]×[29,74], plus the square
+    // [14,20]×[29,35] minus a quarter circle of r = 6 around the reflex corner (20,35)
+    near(ev.envelopes.hr.area, 28 * 23 + 8 * 45 + (36 - Math.PI * 9), 0.5)
+  })
+  it('rounded reflex-corner setbacks do not trip the neighbour-distance check', () => {
+    expect(ev.concepts.length).toBe(3)
+    for (const c of ev.concepts) {
+      expect(c.checks.find((x) => x.id === 'side')!.status).toBe('pass')
+      expect(c.verdict).not.toBe('fail')
+    }
+  })
+  it('high-rise concepts fail when ROW drops below 10 m', () => {
+    const narrow = evaluate(base({ plot: L, row: 9.9 }))
+    for (const c of narrow.concepts.filter((x) => x.classification.highRise || x.classification.specialLarge)) {
+      expect(c.checks.find((x) => x.id === 'access')!.status).toBe('fail')
+      expect(c.verdict).toBe('fail')
+    }
+  })
+  it('a 25 m frontage loses the 10,000 m² office tier on a 30 m road', () => {
+    const narrowFront: Ring = [[0, 0], [25, 0], [25, 40], [45, 40], [45, 80], [0, 80]]
+    expect(evaluate(base({ plot: narrowFront, type: 'office' })).caps.office!.roadCap).toBe(5_000)
+  })
+})
+
+describe('validation', () => {
+  it('rejects a self-crossing outline', () => {
+    const bow: Ring = [[0, 0], [40, 80], [40, 0], [0, 80]]
+    expect(evaluate(base({ plot: bow })).ok).toBe(false)
+  })
+  it('clockwise input keeps the same physical frontage', () => {
+    const cw = [...RECT].reverse() // edges: (0,80)-(40,80) is idx 0 … (40,0)-(0,0) is idx 2
+    const n = normalizePlot(cw, 2)
+    expect(n.plot[n.frontIdx]).toEqual([0, 0])
+    expect(evaluate(base({ plot: cw, frontIdx: 2 })).envelopes.hr.frontHeight).toBe(72)
+  })
+})
