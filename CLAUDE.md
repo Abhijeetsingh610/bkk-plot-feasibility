@@ -91,6 +91,13 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 
 **Needs verification by surveyor/BMA:** title-deed area · legal ROW and public status · frontage · subzone + ล./heritage overlays (map) · distance to riverbank (annex map) · airport height control · basement/parking in FAR · Gold Line as mass transit · EIA notification text.
 
+## Build status (2026-12-04 09:15 UTC)
+- **Live:** https://abhijeetsingh610.github.io/bkk-plot-feasibility/ · **Repo:** https://github.com/Abhijeetsingh610/bkk-plot-feasibility
+- Milestone 1 verified in browser: L-plot corner drag, ROW 30 → 9.9 (HR access Fail, A/B fail, C survives), condo → office (10,000 m² cap), office 29.9 m (cap 5,000, tower disappears with reason) → station relied (10,000, use row Needs verification). Concept B floor schedule hand-checked = 18,328 m².
+- Tests: 18 (vitest) incl. hand-worked example, thresholds, reconciliation, L-shape envelope area, perf guard (< 40 ms; measured 2–10 ms).
+- Fixed during build: clipper arc chords dipped inside 6 m (false side-setback fails) → ARC_TOL 2 cm + 5 cm check tolerance; tower search 44 ms → 4 ms (grid + summed-area table).
+- Known gaps: mouse-only editing (no touch); corner/multi-frontage only flagged; station distance to POI not platform; parking floors not modelled; 95% of neighbour heights estimated; one unexplained plot change seen once during dev hot-reload (not reproduced since).
+
 ## Decision log
 | # | Decision | Why | Date |
 |---|---|---|---|
@@ -104,4 +111,8 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 | 8 | Unknown overlay or road-access condition → "Needs verification", never Pass | User decision | 2026-12-04 |
 | 9 | Riverbank (BB42) rules applied only where applicability can be established (distance to bank measured); otherwise flagged | User decision | 2026-12-04 |
 | 10 | Heritage (BB63), parking, FAR bonuses, EIA → "Flag for review" rows, not computed limits | User decision | 2026-12-04 |
+| 12 | Context = Overture Maps buildings/roads/water, baked to static JSON (`scripts/prepare_data.py`). Heights: 11 measured + 149 from floors of 3,525 (4.5%); rest estimated from footprint area, drawn lighter, click shows source | Overture test 2026-12-04: 6.5% height coverage in bbox; OSM Overpass was overloaded | 2026-12-04 |
+| 13 | Provisional parcel at 13.7228 N, west side of Charoen Nakhon, frontage 15 m from mapped centreline (half of assumed 30 m ROW) | Strip holds ~14 small buildings; >200 m from river; ~370 m to Gold Line G2 POI | 2026-12-04 |
+| 14 | Office tiers need frontage ≥ tier road width on that road (ข้อ ๓๖ re-read in main session: 12/16/30 m) | Agent's 12/12/16/30 mapping was ambiguous | 2026-12-04 |
+| 15 | Deploy via `npm run deploy` → gh-pages branch (GitHub Pages "deploy from branch") | gh token lacks `workflow` scope; Actions file dropped | 2026-12-04 |
 | 11 | Milestone 1: one full flow on the real map (L-plot edit, ROW change, condo↔office; envelope, ≥2 concepts, area totals, source-linked checks update together; one floor schedule hand-checked; concept fail/disappear reasons shown). Then polish + deploy | User decision | 2026-12-04 |
