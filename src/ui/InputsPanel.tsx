@@ -10,13 +10,15 @@ interface Props {
   ev: Evaluation
   data: SiteData
   inside: boolean
+  /** Results hidden (plot outside the study area or crossing a mapped street). */
+  blocked: boolean
   onPatch: (p: Partial<AppState>) => void
   onPreset: (id: string) => void
 }
 
 const ROW_MARKS = [9.9, 10, 16, 20.1, 29.9, 30]
 
-export function InputsPanel({ s, ev, data, inside, onPatch, onPreset }: Props) {
+export function InputsPanel({ s, ev, data, inside, blocked, onPatch, onPreset }: Props) {
   const hs = data.heightStats
   return (
     <aside className="panel left">
@@ -77,7 +79,7 @@ export function InputsPanel({ s, ev, data, inside, onPatch, onPreset }: Props) {
           <button className={s.envView === 'lr' ? 'on' : ''} onClick={() => onPatch({ envView: 'lr' })}>Low-rise</button>
           <button className={s.envView === 'none' ? 'on' : ''} onClick={() => onPatch({ envView: 'none' })}>Off</button>
         </div>
-        {ev.ok && s.envView !== 'none' && (
+        {ev.ok && !blocked && s.envView !== 'none' && (
           <p className="hint">
             {ev.envelopes[s.envView].label}: footprint {fmtM2(ev.envelopes[s.envView].area)}, front {ev.envelopes[s.envView].front.toFixed(2)} m, sides {ev.envelopes[s.envView].side} m,
             {' '}{ev.envelopes[s.envView].frontHeight.toFixed(1)} m at the front line{ev.envelopes[s.envView].cap ? `, capped below ${ev.envelopes[s.envView].cap} m` : ', rising 2 m per metre deeper'}.

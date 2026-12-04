@@ -10,6 +10,8 @@ source-linked pass/fail checklist, in 3D on the real Charoen Nakhon (Khlong San)
 any valid parcel outline (concave included) with one public-road frontage, inside the **Charoen Nakhon study area**
 (green dashed line on the map): the Khlong San bank covered by the bundled site data, 60 m inside its edge.
 A plot wholly or partly outside it gets a message instead of results, and stays editable.
+The same applies to a plot that a mapped street centreline runs through (touching or running along the boundary is
+allowed; legal right-of-way widths are not verified).
 
 ## Run
 

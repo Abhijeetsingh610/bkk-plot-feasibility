@@ -2,6 +2,7 @@ import { ensureCCW, pointInRing, type Pt, type Ring, ringEdges, segDist, type Sh
 import type { SiteContext } from '../engine/types'
 import { toLocal } from './local'
 import { buildStudyArea } from './studyArea'
+import type { StreetSeg } from './streets'
 
 interface Feature<G> { id?: number; properties: Record<string, string | number>; geometry: G }
 interface FC<G> { type: 'FeatureCollection'; features: Feature<G>[] }
@@ -16,6 +17,8 @@ export interface SiteData {
   buildingCentroids: { id: number; p: Pt }[]
   heightStats: Record<string, number>
   roadSegs: [Pt, Pt][]
+  /** Same centrelines as roadSegs, with street names: for the crossing check (geo/streets). */
+  streetSegs: StreetSeg[]
   riverEdges: [Pt, Pt][]
   riverRings: Ring[]
   stations: Station[]
@@ -50,10 +53,15 @@ export async function loadSiteData(base: string): Promise<SiteData> {
     return { id: f.id ?? i, p: toLocal([x / n, y / n]) }
   })
   const roadSegs: [Pt, Pt][] = []
+  const streetSegs: StreetSeg[] = []
   for (const f of roads.features) {
     if (f.properties.cls === 'service') continue // private driveways: not public-road frontage evidence
     const pts = f.geometry.coordinates.map(toLocal)
-    for (let i = 0; i < pts.length - 1; i++) roadSegs.push([pts[i], pts[i + 1]])
+    const name = String(f.properties.name || `Unnamed ${f.properties.cls} street`)
+    for (let i = 0; i < pts.length - 1; i++) {
+      roadSegs.push([pts[i], pts[i + 1]])
+      streetSegs.push({ a: pts[i], b: pts[i + 1], name })
+    }
   }
   const riverRings: Ring[] = []
   for (const f of river.features) {
@@ -67,6 +75,7 @@ export async function loadSiteData(base: string): Promise<SiteData> {
     buildingCentroids,
     heightStats,
     roadSegs,
+    streetSegs,
     riverEdges: riverRings.flatMap(ringEdges),
     riverRings,
     stations: stations.features.map((f) => ({ name: String(f.properties.name), line: f.properties.line as 'gold' | 'bts', p: toLocal(f.geometry.coordinates), lngLat: f.geometry.coordinates })),

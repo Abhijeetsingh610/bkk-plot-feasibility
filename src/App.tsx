@@ -11,6 +11,8 @@ import { ResultsPanel } from './ui/ResultsPanel'
 import { MapHud } from './ui/MapHud'
 import { StudyAreaPanel } from './ui/StudyAreaPanel'
 import { studyMessage, studyStatus } from './geo/studyArea'
+import { STREET_MESSAGE, streetsCrossing } from './geo/streets'
+import { StreetCrossingPanel } from './ui/StreetCrossingPanel'
 
 export interface AppState {
   plot: Ring
@@ -56,6 +58,9 @@ export default function App() {
   // Results are shown only for plots wholly inside the supported study area.
   const study = useMemo(() => (data ? studyStatus(s.plot, data.studyArea) : 'inside'), [data, s.plot])
   const inside = study === 'inside'
+  // ...and only when no mapped street centreline runs through the plot interior.
+  const streets = useMemo(() => (data && inside ? streetsCrossing(s.plot, data.streetSegs) : []), [data, inside, s.plot])
+  const blocked = !inside || streets.length > 0
 
   const setPlot = (plot: Ring, frontIdx: number) => {
     const n = normalizePlot(plot, frontIdx)
@@ -90,6 +95,7 @@ export default function App() {
         ev={ev}
         data={data}
         inside={inside}
+        blocked={blocked}
         onPatch={patch}
         onPreset={(id) => {
           const p = PRESETS.find((x) => x.id === id)!
@@ -107,20 +113,23 @@ export default function App() {
           envView={s.envView}
           concept={concept}
           drawing={s.drawing}
-          suppressed={!inside}
+          suppressed={blocked}
           focusKey={focusKey}
           onPlotChange={setPlot}
           onFrontChange={(i) => patch({ frontIdx: i })}
           onDrawDone={onDrawDone}
         />
         {!s.drawing && study !== 'inside' && <div className="map-banner error">{studyMessage(study)}</div>}
-        {!ev.ok && !s.drawing && inside && <div className="map-banner error">{ev.errors.join(' ')}</div>}
+        {!s.drawing && inside && streets.length > 0 && <div className="map-banner error">{STREET_MESSAGE}</div>}
+        {!ev.ok && !s.drawing && !blocked && <div className="map-banner error">{ev.errors.join(' ')}</div>}
         {s.drawing && <div className="map-banner">Click to place corners. Click the first corner or double-click to finish.</div>}
-        {ev.ok && inside && !s.drawing && <MapHud ev={ev} conceptId={s.conceptId} envView={s.envView} />}
+        {ev.ok && !blocked && !s.drawing && <MapHud ev={ev} conceptId={s.conceptId} envView={s.envView} />}
       </main>
-      {study === 'inside'
-        ? <ResultsPanel ev={ev} conceptId={s.conceptId} onSelect={(id) => patch({ conceptId: id })} />
-        : <StudyAreaPanel status={study} />}
+      {study !== 'inside'
+        ? <StudyAreaPanel status={study} />
+        : streets.length > 0
+          ? <StreetCrossingPanel streets={streets} />
+          : <ResultsPanel ev={ev} conceptId={s.conceptId} onSelect={(id) => patch({ conceptId: id })} />}
     </div>
   )
 }
