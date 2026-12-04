@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { evaluate, normalizePlot } from './evaluate'
 import { officeRoadTier, roadSetback } from './rules'
+import { eiaCheck } from './checks'
 import { shapeArea, type Ring } from './geom'
 import type { Inputs, SiteContext } from './types'
 
@@ -138,5 +139,26 @@ describe('validation', () => {
     const n = normalizePlot(cw, 2)
     expect(n.plot[n.frontIdx]).toEqual([0, 0])
     expect(evaluate(base({ plot: cw, frontIdx: 2 })).envelopes.hr.frontHeight).toBe(72)
+  })
+})
+
+describe('EIA row', () => {
+  it('condo below 4,000 m² with unknown unit count → Needs verification, never "Below threshold"', () => {
+    const r = eiaCheck('condo', 3894)
+    expect(r.status).toBe('verify')
+    expect(r.measured).toContain('unit count unknown')
+    expect(r.measured).not.toMatch(/Below threshold/)
+  })
+  it('condo at or above 4,000 m² → flagged for review as above threshold', () => {
+    expect(eiaCheck('condo', 4000)).toMatchObject({ status: 'review', measured: expect.stringContaining('Above threshold') })
+  })
+  it('office uses the area-only trigger', () => {
+    expect(eiaCheck('office', 9520)).toMatchObject({ status: 'review', measured: expect.stringContaining('Below threshold') })
+    expect(eiaCheck('office', 10000)).toMatchObject({ status: 'review', measured: expect.stringContaining('Above threshold') })
+  })
+  it('every small-condo concept shows Needs verification on the EIA row', () => {
+    const ev = evaluate({ plot: [[0, 0], [20, 0], [20, 30], [0, 30]], frontIdx: 0, row: 30, type: 'condo', stationMode: 'ignore', opShare: 1, site: SITE })
+    expect(ev.concepts.length).toBeGreaterThan(0)
+    for (const c of ev.concepts) expect(c.checks.find((k) => k.id === 'eia')?.status).toBe('verify')
   })
 })

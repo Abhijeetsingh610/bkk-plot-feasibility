@@ -107,9 +107,25 @@ export function buildChecks(c: CheckCtx, masses: Mass[], gfa: number, height: nu
 
   // 9. Flagged for review, not computed
   out.push({ id: 'heritage', label: 'Heritage controls (BB63)', measured: 'Parcel sub-district not confirmed', limit: 'แขวงสมเด็จเจ้าพระยา zones: ≤ 16 m, no condo/office', status: 'review', source: src('heritage') })
-  const eiaLikely = inputs.type === 'condo' ? gfa >= 4000 : gfa >= 10_000
-  out.push({ id: 'eia', label: 'Environmental impact assessment', measured: eiaLikely ? 'Above threshold' : 'Below threshold', limit: inputs.type === 'condo' ? '≥ 80 units or ≥ 4,000 m²' : '≥ 10,000 m²', status: 'review', source: src('eia') })
+  out.push(eiaCheck(inputs.type, gfa))
   out.push({ id: 'parking', label: 'Parking minimum', measured: 'Not computed', limit: inputs.type === 'condo' ? '1 per unit ≥ 60 m²' : '1 per 60 m²', status: 'review', source: src('parking'), note: 'Parking floors may count toward FAR — unverified.' })
   out.push({ id: 'bonus', label: 'FAR bonus', measured: 'Not applied', limit: 'Up to +20% (ข้อ ๕๒–๕๗)', status: 'review', source: src('bonus') })
   return out
+}
+
+/**
+ * EIA trigger (MONRE notification, secondary source). Condo: ≥ 80 units OR ≥ 4,000 m²; the tool has no unit
+ * count, so below 4,000 m² the area alone cannot rule EIA out → Needs verification. Office: area-only trigger.
+ */
+export function eiaCheck(type: Inputs['type'], gfa: number): Check {
+  const base = { id: 'eia', label: 'Environmental impact assessment', source: src('eia') }
+  if (type === 'condo') {
+    const limit = '≥ 80 units or ≥ 4,000 m²'
+    if (gfa >= 4000) return { ...base, measured: `Above threshold (${m2(gfa)} ≥ 4,000 m²)`, limit, status: 'review' }
+    return { ...base, measured: `${m2(gfa)} < 4,000 m²; unit count unknown`, limit, status: 'verify', note: 'Area alone does not rule out EIA: 80 or more units triggers it. Confirm the unit mix.' }
+  }
+  const limit = '≥ 10,000 m²'
+  return gfa >= 10_000
+    ? { ...base, measured: `Above threshold (${m2(gfa)} ≥ 10,000 m²)`, limit, status: 'review' }
+    : { ...base, measured: `Below threshold (${m2(gfa)} < 10,000 m²)`, limit, status: 'review' }
 }

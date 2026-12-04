@@ -92,7 +92,7 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 **Needs verification by surveyor/BMA:** title-deed area · legal ROW and public status · frontage · subzone + ล./heritage overlays (map) · distance to riverbank (annex map) · airport height control · basement/parking in FAR · Gold Line as mass transit · EIA notification text.
 
 ## Build status (2026-12-04 09:15 UTC)
-- **Live:** https://abhijeetsingh610.github.io/bkk-plot-feasibility/ · **Repo:** https://github.com/Abhijeetsingh610/bkk-plot-feasibility
+- **Live:** https://plot3d.netlify.app (user moved hosting to Netlify; GitHub Pages removed) · **Repo:** https://github.com/Abhijeetsingh610/bkk-plot-feasibility (private, by user)
 - Milestone 1 verified in browser: L-plot corner drag, ROW 30 → 9.9 (HR access Fail, A/B fail, C survives), condo → office (10,000 m² cap), office 29.9 m (cap 5,000, tower disappears with reason) → station relied (10,000, use row Needs verification). Concept B floor schedule hand-checked = 18,328 m².
 - Tests: 18 (vitest) incl. hand-worked example, thresholds, reconciliation, L-shape envelope area, perf guard (< 40 ms; measured 2–10 ms).
 - Fixed during build: clipper arc chords dipped inside 6 m (false side-setback fails) → ARC_TOL 2 cm + 5 cm check tolerance; tower search 44 ms → 4 ms (grid + summed-area table).
@@ -115,4 +115,7 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 | 13 | Provisional parcel at 13.7228 N, west side of Charoen Nakhon, frontage 15 m from mapped centreline (half of assumed 30 m ROW) | Strip holds ~14 small buildings; >200 m from river; ~370 m to Gold Line G2 POI | 2026-12-04 |
 | 14 | Office tiers need frontage ≥ tier road width on that road (ข้อ ๓๖ re-read in main session: 12/16/30 m) | Agent's 12/12/16/30 mapping was ambiguous | 2026-12-04 |
 | 15 | Deploy via `npm run deploy` → gh-pages branch (GitHub Pages "deploy from branch") | gh token lacks `workflow` scope; Actions file dropped | 2026-12-04 |
+| 16 | Provisional parcel moved 66 m south (between Soi Charoen Nakhon 14 and Soi Suttharam 3); irregular preset narrowed to 47 m. L-shape stays default | QA: the "second frontage" flag on the L-plot was genuine — presets' side edge sat ~1 m from Soi Charoen Nakhon 12's centreline (parcel overlapped the soi). Now single frontage; test asserts it and that the old position still flags | 2026-12-04 |
+| 17 | Condo EIA row: < 4,000 m² → "Needs verification" (unit count unknown), not "Below threshold" | 80-unit trigger can't be ruled out from area | 2026-12-04 |
+| 18 | Hosting: Netlify (https://plot3d.netlify.app), base path `/`; repo private | User decision | 2026-12-04 |
 | 11 | Milestone 1: one full flow on the real map (L-plot edit, ROW change, condo↔office; envelope, ≥2 concepts, area totals, source-linked checks update together; one floor schedule hand-checked; concept fail/disappear reasons shown). Then polish + deploy | User decision | 2026-12-04 |
