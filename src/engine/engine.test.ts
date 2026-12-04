@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { evaluate, normalizePlot } from './evaluate'
 import { officeRoadTier, roadSetback } from './rules'
-import { eiaCheck } from './checks'
+import { eiaCheck, eiaRiverCheck } from './checks'
+import { src } from './sources'
 import { shapeArea, type Ring } from './geom'
 import type { Inputs, SiteContext } from './types'
 
@@ -150,9 +151,9 @@ describe('EIA row', () => {
     expect(r.measured).toContain('36.0 m ≥ 23 m')
     expect(r.measured).not.toMatch(/Below threshold|Not triggered/)
   })
-  it('office: area alone triggers at 10,000 m²; neither → not triggered', () => {
+  it('office: area alone triggers at 10,000 m²; neither → "Below Item 27.3 thresholds"', () => {
     expect(eiaCheck('office', 10000, 20)).toMatchObject({ status: 'review', measured: expect.stringContaining('10,000 m² ≥ 10,000 m²') })
-    expect(eiaCheck('office', 8260, 20)).toMatchObject({ status: 'pass', measured: expect.stringContaining('Not triggered') })
+    expect(eiaCheck('office', 8260, 20)).toMatchObject({ status: 'pass', measured: 'Below Item 27.3 thresholds: 20.0 m < 23 m and 8,260 m² < 10,000 m²' })
     expect(eiaCheck('office', 9000, 23)).toMatchObject({ status: 'review' }) // 23 m is "or more"
   })
   it('condo: usable area and units are not modelled → always Needs verification, GFA shown as context', () => {
@@ -179,5 +180,21 @@ describe('EIA row', () => {
     const ev = evaluate({ plot: [[0, 0], [20, 0], [20, 30], [0, 30]], frontIdx: 0, row: 30, type: 'condo', stationMode: 'ignore', opShare: 1, site: SITE })
     expect(ev.concepts.length).toBeGreaterThan(0)
     for (const c of ev.concepts) expect(c.checks.find((k) => k.id === 'eia')?.status).toBe('verify')
+  })
+  it('rows cite the original MONRE notice (20 Dec 2566): item 27.3 for offices, item 31 for condos', () => {
+    const notice = 'https://www.onep.go.th/wp-content/uploads/2024/01/2567-01-05-p240-mnre-announcement.pdf'
+    const office = eiaCheck('office', 8260, 20)
+    const condo = eiaCheck('condo', 3894, 16)
+    expect(office.label).toContain('Item 27.3')
+    expect(office.source).toMatchObject({ cite: expect.stringContaining('๒๗.๓'), url: `${notice}#page=23` })
+    expect(condo.label).toContain('Item 31')
+    expect(condo.source).toMatchObject({ cite: expect.stringContaining('๓๑'), url: `${notice}#page=24` })
+    expect(src('eia-river').url).toBe(`${notice}#page=23`)
+  })
+  it('item 27.1 is a separate review row only where an item-27-size building may adjoin the river', () => {
+    expect(eiaRiverCheck(9106, 36, 20)).toMatchObject({ id: 'eia-river', status: 'review', label: expect.stringContaining('Item 27.1') })
+    expect(eiaRiverCheck(12000, 20, null)).toMatchObject({ status: 'review', measured: expect.stringContaining('river distance unknown') })
+    expect(eiaRiverCheck(9106, 36, 250)).toBeNull() // adjacency resolved: far from the river
+    expect(eiaRiverCheck(8260, 20, 20)).toBeNull() // below item-27 size: 27.1 cannot apply
   })
 })

@@ -108,33 +108,59 @@ export function buildChecks(c: CheckCtx, masses: Mass[], gfa: number, height: nu
   // 9. Flagged for review, not computed
   out.push({ id: 'heritage', label: 'Heritage controls (BB63)', measured: 'Parcel sub-district not confirmed', limit: 'แขวงสมเด็จเจ้าพระยา zones: ≤ 16 m, no condo/office', status: 'review', source: src('heritage') })
   out.push(eiaCheck(inputs.type, gfa, height))
+  const river = eiaRiverCheck(gfa, height, rd)
+  if (river) out.push(river)
   out.push({ id: 'parking', label: 'Parking minimum', measured: 'Not computed', limit: inputs.type === 'condo' ? '1 per unit ≥ 60 m²' : '1 per 60 m²', status: 'review', source: src('parking'), note: 'Parking floors may count toward FAR — unverified.' })
   out.push({ id: 'bonus', label: 'FAR bonus', measured: 'Not applied', limit: 'Up to +20% (ข้อ ๕๒–๕๗)', status: 'review', source: src('bonus') })
   return out
 }
 
+/** Item 27 size test: height ≥ 23 m or total floor area ≥ 10,000 m² in one building. */
+function item27Hits(gfa: number, height: number): string[] {
+  return [height >= HIGH_RISE_M - 1e-9 ? `${m(height)} ≥ 23 m` : '', gfa >= SPECIAL_LARGE_M2 - 1e-6 ? `${m2(gfa)} ≥ 10,000 m²` : ''].filter(Boolean)
+}
+
 /**
- * EIA screening (MONRE notice). The app models gross floor area (GFA) and height, not usable area or units.
- * - Office, item 27.3 (in force, B.E. 2566): high-rise or special-large private office, i.e. height ≥ 23 m OR
- *   total floor area ≥ 10,000 m² in one building. Both are measured from the concept → decided here.
+ * EIA screening, MONRE notice dated 20 Dec 2566 (annex 4). The app models gross floor area (GFA) and height,
+ * not usable area or units.
+ * - Office, item 27.3: high-rise or special-large private office, i.e. height ≥ 23 m OR total floor area
+ *   ≥ 10,000 m² in one building. Both are measured from the concept → decided here.
  * - Condo, item 31: ≥ 80 units OR ≥ 4,000 m² usable area. Usable area and unit count are not modelled →
  *   always Needs verification; the GFA comparison is shown as context only.
  */
 export function eiaCheck(type: Inputs['type'], gfa: number, height: number): Check {
-  const label = 'Environmental impact assessment (EIA)'
   if (type === 'office') {
+    const label = 'EIA · Item 27.3 (private office)'
     const limit = 'EIA if height ≥ 23 m or total floor area ≥ 10,000 m²'
-    const hits = [height >= HIGH_RISE_M - 1e-9 ? `${m(height)} ≥ 23 m` : '', gfa >= SPECIAL_LARGE_M2 - 1e-6 ? `${m2(gfa)} ≥ 10,000 m²` : ''].filter(Boolean)
+    const hits = item27Hits(gfa, height)
     return hits.length
-      ? { id: 'eia', label, measured: `EIA required: ${hits.join(' and ')}`, limit, status: 'review', source: src('eia-office'), note: 'Item 27.3 (private office) applies: an EIA report is needed at the building-permit stage.' }
-      : { id: 'eia', label, measured: `Not triggered: ${m(height)} < 23 m and ${m2(gfa)} < 10,000 m²`, limit, status: 'pass', source: src('eia-office') }
+      ? { id: 'eia', label, measured: `EIA required: ${hits.join(' and ')}`, limit, status: 'review', source: src('eia-office'), note: 'Item 27.3 applies: an EIA report is needed at the building-permit stage.' }
+      : { id: 'eia', label, measured: `Below Item 27.3 thresholds: ${m(height)} < 23 m and ${m2(gfa)} < 10,000 m²`, limit, status: 'pass', source: src('eia-office') }
   }
+  const label = 'EIA · Item 31 (residential building)'
   const limit = 'EIA if ≥ 80 units or ≥ 4,000 m² usable area'
   const context = gfa >= 4000
     ? `Modelled GFA ${m2(gfa)} ≥ 4,000 m²; usable area not modelled; unit count unknown`
     : `Modelled GFA ${m2(gfa)} < 4,000 m²; usable area and unit count unknown`
   const note = gfa >= 4000
-    ? 'The notice counts usable area (พื้นที่ใช้สอย), not GFA, and also triggers at 80 units. Likely applies; confirm usable area and unit mix.'
-    : 'Area alone does not rule out an EIA: 80 or more units triggers it. Confirm usable area and unit mix.'
+    ? 'Item 31 counts usable area (พื้นที่ใช้สอย), not GFA, and also triggers at 80 units. Likely applies; confirm usable area and unit mix.'
+    : 'Area alone does not rule out Item 31: 80 or more units triggers it. Confirm usable area and unit mix.'
   return { id: 'eia', label, measured: context, limit, status: 'verify', source: src('eia-condo'), note }
+}
+
+/**
+ * Item 27.1, any use: an item-27-size building adjacent to an annex-2 river (the Chao Phraya is listed).
+ * Shown only where it could apply and adjacency is unresolved: the concept reaches the item-27 size and
+ * the plot is within the riverbank check distance (or the distance is unknown). Returns null otherwise.
+ */
+export function eiaRiverCheck(gfa: number, height: number, riverDistance: number | null): Check | null {
+  const hits = item27Hits(gfa, height)
+  const resolved = riverDistance !== null && riverDistance > RIVER_BAND_M + 10
+  if (!hits.length || resolved) return null
+  return {
+    id: 'eia-river', label: 'EIA · Item 27.1 (river-adjacent building)',
+    measured: `${hits.join(' and ')}; ${riverDistance === null ? 'river distance unknown' : `${m(riverDistance, 0)} from river edge`}`,
+    limit: 'EIA if an item-27-size building adjoins the Chao Phraya', status: 'review', source: src('eia-river'),
+    note: 'Site-dependent: whether the parcel adjoins the river depends on the title deed and survey, not modelled here.',
+  }
 }

@@ -16,6 +16,8 @@ const MR55 = 'http://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68(bm).p
 const MR33 = 'http://download.asa.or.th/03media/04law/cba/mr/mr35-33-upd69.pdf'
 const BB42 = 'http://download.asa.or.th/03media/04law/cba/bb/bb42-03.pdf'
 const BB63 = 'https://download.asa.or.th/03media/04law/cba/bb/bb63(02).pdf'
+/** MONRE EIA notice dated 20 Dec 2566, Royal Gazette copy hosted by ONEP (the original notice in force). */
+const EIA66 = 'https://www.onep.go.th/wp-content/uploads/2024/01/2567-01-05-p240-mnre-announcement.pdf'
 
 const list: Source[] = [
   { id: 'far', cite: 'GZ56 ข้อ ๑๕ (๑)', title: 'ย.8 floor area ratio ≤ 6 : 1 (Bangkok Comprehensive Plan 2556)', url: GZ56, status: 'V' },
@@ -37,8 +39,9 @@ const list: Source[] = [
   { id: 'river', cite: 'BB42 ข้อ ๔', title: 'Chao Phraya riverbank band: 0–3 m no building, 3–15 m ≤ 8 m, 15–45 m ≤ 16 m (per annex map)', url: BB42, status: 'V' },
   { id: 'heritage', cite: 'BB63', title: 'Thonburi-opposite-Rattanakosin controls (แขวงสมเด็จเจ้าพระยา): ≤ 16 m, no condo/office', url: BB63, status: 'V*' },
   { id: 'subzone', cite: 'BMA district sheet 2556 (secondary)', title: 'Charoen Nakhon frontage mapped as ย.8-18 — from a search snippet, map not opened', url: 'https://webportal.bangkok.go.th/public/user_files_editor/354/DISTRICT_CPD/2556/1031.pdf', status: 'S' },
-  { id: 'eia-office', cite: 'ประกาศ ทส. 2566 ลำดับที่ ๒๗.๓', title: 'MONRE EIA notice B.E. 2566, item 27 (high-rise or special-large building: ≥ 23 m, or ≥ 10,000 m² total floor area in one building), sub-item 27.3 private office. Text as quoted in ONEP hearing document, pp. 8–9', url: 'https://www.onep.go.th/wp-content/uploads/2025/01/09075725680124.pdf', status: 'V*' },
-  { id: 'eia-condo', cite: 'ประกาศ ทส. ลำดับที่ ๓๑ (secondary)', title: 'MONRE EIA notice, item 31: residential condominium ≥ 80 units or ≥ 4,000 m² usable area (พื้นที่ใช้สอย). Thresholds from secondary sources; primary text not read', url: 'https://www.onep.go.th/ประกาศกระทรวง/', status: 'S' },
+  { id: 'eia-office', cite: 'ประกาศ ทส. 20 ธ.ค. 2566, ลำดับที่ ๒๗.๓', title: 'MONRE EIA notice B.E. 2566 (Royal Gazette vol. 141, special 4 ง, 5 Jan 2567), annex 4 item 27: high-rise or special-large building ≥ 23 m tall, or ≥ 10,000 m² floor area on all floors combined or any one floor, in one building; sub-item 27.3 private office. PDF p. 23', url: `${EIA66}#page=23`, status: 'V' },
+  { id: 'eia-river', cite: 'ประกาศ ทส. 20 ธ.ค. 2566, ลำดับที่ ๒๗.๑', title: 'MONRE EIA notice B.E. 2566, annex 4 item 27.1: a building of item-27 size located adjacent to a river listed in annex 2 (the Chao Phraya is no. 10, PDF p. 13), the sea, Songkhla Lake, a beach, or a national or historical park. Any use. PDF p. 23', url: `${EIA66}#page=23`, status: 'V' },
+  { id: 'eia-condo', cite: 'ประกาศ ทส. 20 ธ.ค. 2566, ลำดับที่ ๓๑', title: 'MONRE EIA notice B.E. 2566, annex 4 item 31: residential building (อาคารอยู่อาศัยรวม) under the Building Control Act with ≥ 80 units or rooms, or ≥ 4,000 m² usable area (พื้นที่ใช้สอย). PDF p. 24', url: `${EIA66}#page=24`, status: 'V' },
   { id: 'parking', cite: 'BL44 ข้อ ๘๓–๘๔', title: 'Parking minimums (condo 1/unit ≥ 60 m²; office 1/60 m²) — not computed', url: BL44, status: 'V*' },
   { id: 'bonus', cite: 'GZ56 ข้อ ๕๒–๕๗', title: 'FAR bonuses up to +20% (affordable housing, rainwater, energy) — not applied', url: GZ56, status: 'V*' },
   { id: 'overlay', cite: 'GZ56 ข้อ ๔๐', title: 'ล.2 / ล.3 open-space overlays (planted setbacks) — map not checked', url: GZ56, status: 'V*' },
