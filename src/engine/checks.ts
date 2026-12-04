@@ -5,7 +5,7 @@ const GEOM_TOL = ARC_TOL + 0.03
 import { sideEdges } from './envelope'
 import {
   type Classification, FAR_MAX, LOWRISE_SIDE_M, MR33_MIN_FRONTAGE_M, MR33_MIN_ROW_LARGE_M, MR33_MIN_ROW_M, MR33_OFFSET_M,
-  OFFICE_ABSOLUTE_MAX, PERMEABLE_SHARE, planeHeight, RIVER_BAND_M, roadSetback, TYPES,
+  HIGH_RISE_M, OFFICE_ABSOLUTE_MAX, PERMEABLE_SHARE, planeHeight, RIVER_BAND_M, roadSetback, SPECIAL_LARGE_M2, TYPES,
 } from './rules'
 import { src } from './sources'
 import type { Caps, Check, Inputs, Mass } from './types'
@@ -107,25 +107,34 @@ export function buildChecks(c: CheckCtx, masses: Mass[], gfa: number, height: nu
 
   // 9. Flagged for review, not computed
   out.push({ id: 'heritage', label: 'Heritage controls (BB63)', measured: 'Parcel sub-district not confirmed', limit: 'แขวงสมเด็จเจ้าพระยา zones: ≤ 16 m, no condo/office', status: 'review', source: src('heritage') })
-  out.push(eiaCheck(inputs.type, gfa))
+  out.push(eiaCheck(inputs.type, gfa, height))
   out.push({ id: 'parking', label: 'Parking minimum', measured: 'Not computed', limit: inputs.type === 'condo' ? '1 per unit ≥ 60 m²' : '1 per 60 m²', status: 'review', source: src('parking'), note: 'Parking floors may count toward FAR — unverified.' })
   out.push({ id: 'bonus', label: 'FAR bonus', measured: 'Not applied', limit: 'Up to +20% (ข้อ ๕๒–๕๗)', status: 'review', source: src('bonus') })
   return out
 }
 
 /**
- * EIA trigger (MONRE notification, secondary source). Condo: ≥ 80 units OR ≥ 4,000 m²; the tool has no unit
- * count, so below 4,000 m² the area alone cannot rule EIA out → Needs verification. Office: area-only trigger.
+ * EIA screening (MONRE notice). The app models gross floor area (GFA) and height, not usable area or units.
+ * - Office, item 27.3 (in force, B.E. 2566): high-rise or special-large private office, i.e. height ≥ 23 m OR
+ *   total floor area ≥ 10,000 m² in one building. Both are measured from the concept → decided here.
+ * - Condo, item 31: ≥ 80 units OR ≥ 4,000 m² usable area. Usable area and unit count are not modelled →
+ *   always Needs verification; the GFA comparison is shown as context only.
  */
-export function eiaCheck(type: Inputs['type'], gfa: number): Check {
-  const base = { id: 'eia', label: 'Environmental impact assessment', source: src('eia') }
-  if (type === 'condo') {
-    const limit = '≥ 80 units or ≥ 4,000 m²'
-    if (gfa >= 4000) return { ...base, measured: `Above threshold (${m2(gfa)} ≥ 4,000 m²)`, limit, status: 'review' }
-    return { ...base, measured: `${m2(gfa)} < 4,000 m²; unit count unknown`, limit, status: 'verify', note: 'Area alone does not rule out EIA: 80 or more units triggers it. Confirm the unit mix.' }
+export function eiaCheck(type: Inputs['type'], gfa: number, height: number): Check {
+  const label = 'Environmental impact assessment (EIA)'
+  if (type === 'office') {
+    const limit = 'EIA if height ≥ 23 m or total floor area ≥ 10,000 m²'
+    const hits = [height >= HIGH_RISE_M - 1e-9 ? `${m(height)} ≥ 23 m` : '', gfa >= SPECIAL_LARGE_M2 - 1e-6 ? `${m2(gfa)} ≥ 10,000 m²` : ''].filter(Boolean)
+    return hits.length
+      ? { id: 'eia', label, measured: `EIA required: ${hits.join(' and ')}`, limit, status: 'review', source: src('eia-office'), note: 'Item 27.3 (private office) applies: an EIA report is needed at the building-permit stage.' }
+      : { id: 'eia', label, measured: `Not triggered: ${m(height)} < 23 m and ${m2(gfa)} < 10,000 m²`, limit, status: 'pass', source: src('eia-office') }
   }
-  const limit = '≥ 10,000 m²'
-  return gfa >= 10_000
-    ? { ...base, measured: `Above threshold (${m2(gfa)} ≥ 10,000 m²)`, limit, status: 'review' }
-    : { ...base, measured: `Below threshold (${m2(gfa)} < 10,000 m²)`, limit, status: 'review' }
+  const limit = 'EIA if ≥ 80 units or ≥ 4,000 m² usable area'
+  const context = gfa >= 4000
+    ? `Modelled GFA ${m2(gfa)} ≥ 4,000 m²; usable area not modelled; unit count unknown`
+    : `Modelled GFA ${m2(gfa)} < 4,000 m²; usable area and unit count unknown`
+  const note = gfa >= 4000
+    ? 'The notice counts usable area (พื้นที่ใช้สอย), not GFA, and also triggers at 80 units. Likely applies; confirm usable area and unit mix.'
+    : 'Area alone does not rule out an EIA: 80 or more units triggers it. Confirm usable area and unit mix.'
+  return { id: 'eia', label, measured: context, limit, status: 'verify', source: src('eia-condo'), note }
 }

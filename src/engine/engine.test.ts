@@ -143,18 +143,37 @@ describe('validation', () => {
 })
 
 describe('EIA row', () => {
-  it('condo below 4,000 m² with unknown unit count → Needs verification, never "Below threshold"', () => {
-    const r = eiaCheck('condo', 3894)
-    expect(r.status).toBe('verify')
-    expect(r.measured).toContain('unit count unknown')
-    expect(r.measured).not.toMatch(/Below threshold/)
+  it('regression: a 36 m office under 10,000 m² is screened in by height (item 27.3), never "Below threshold"', () => {
+    const r = eiaCheck('office', 9106, 36)
+    expect(r.status).toBe('review')
+    expect(r.measured).toContain('EIA required')
+    expect(r.measured).toContain('36.0 m ≥ 23 m')
+    expect(r.measured).not.toMatch(/Below threshold|Not triggered/)
   })
-  it('condo at or above 4,000 m² → flagged for review as above threshold', () => {
-    expect(eiaCheck('condo', 4000)).toMatchObject({ status: 'review', measured: expect.stringContaining('Above threshold') })
+  it('office: area alone triggers at 10,000 m²; neither → not triggered', () => {
+    expect(eiaCheck('office', 10000, 20)).toMatchObject({ status: 'review', measured: expect.stringContaining('10,000 m² ≥ 10,000 m²') })
+    expect(eiaCheck('office', 8260, 20)).toMatchObject({ status: 'pass', measured: expect.stringContaining('Not triggered') })
+    expect(eiaCheck('office', 9000, 23)).toMatchObject({ status: 'review' }) // 23 m is "or more"
   })
-  it('office uses the area-only trigger', () => {
-    expect(eiaCheck('office', 9520)).toMatchObject({ status: 'review', measured: expect.stringContaining('Below threshold') })
-    expect(eiaCheck('office', 10000)).toMatchObject({ status: 'review', measured: expect.stringContaining('Above threshold') })
+  it('condo: usable area and units are not modelled → always Needs verification, GFA shown as context', () => {
+    const small = eiaCheck('condo', 3894, 16)
+    expect(small.status).toBe('verify')
+    expect(small.measured).toContain('usable area and unit count unknown')
+    const big = eiaCheck('condo', 19040, 32)
+    expect(big.status).toBe('verify')
+    expect(big.measured).toContain('usable area not modelled')
+    for (const r of [small, big]) expect(r.measured).not.toMatch(/Below threshold|Not triggered/)
+  })
+  it('default L-shape, office, ROW 30 m: concept A (36 m, 9,106 m²) checklist says EIA required', () => {
+    const L: Ring = [[0, 0], [40, 0], [40, 35], [20, 35], [20, 80], [0, 80]]
+    const ev = evaluate({ plot: L, frontIdx: 0, row: 30, type: 'office', stationMode: 'ignore', opShare: 1, site: SITE })
+    const a = ev.concepts.find((c) => c.id === 'block')!
+    expect(a.height).toBeGreaterThanOrEqual(23)
+    expect(a.gfa).toBeLessThan(10000)
+    const row = a.checks.find((k) => k.id === 'eia')!
+    expect(row.status).toBe('review')
+    expect(row.measured).toMatch(/^EIA required/)
+    for (const c of ev.concepts) expect(c.checks.find((k) => k.id === 'eia')!.measured).not.toMatch(/Below threshold/)
   })
   it('every small-condo concept shows Needs verification on the EIA row', () => {
     const ev = evaluate({ plot: [[0, 0], [20, 0], [20, 30], [0, 30]], frontIdx: 0, row: 30, type: 'condo', stationMode: 'ignore', opShare: 1, site: SITE })

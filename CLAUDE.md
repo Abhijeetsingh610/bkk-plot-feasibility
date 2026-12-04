@@ -70,7 +70,7 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 | Classification | BL44 ข้อ ๕, MR33 ข้อ ๑ | H, GFA | High-rise H ≥23 m · Large >2,000 m² or (≥15 m & >1,000 m²) · Special-large ≥10,000 m² | V\* |
 | High-rise/special-large access | MR33 ข้อ ๒ | frontage, ROW | ≥12 m frontage on ROW ≥10 m connecting to ROW ≥10 m (≤30,000 m²); ≥18 m roads if >30,000 m²; else not permitted | V |
 | National FAR cap | MR33 ข้อ ๕ ≤10:1 | — | Not binding in ย.8 | V |
-| EIA | MONRE notification (number/date U) | units, area | Condo ≥80 units or ≥4,000 m²; office ≥10,000 m² | S |
+| EIA | ประกาศ ทส. B.E. 2566 item 27 / 27.3 (office); item 31 (condo) | H, GFA; units, usable area | Office: H ≥ 23 m **or** total floor area ≥ 10,000 m² in one building → EIA. Condo: ≥ 80 units or ≥ 4,000 m² *usable* area → not modelled, always Needs verification | Office V\* (in-force text quoted in ONEP hearing doc pp. 8–9, https://www.onep.go.th/wp-content/uploads/2025/01/09075725680124.pdf); condo S |
 | Parking | BL44 ข้อ ๘๓–๘๔ | units, area | Condo 1/unit (units ≥60 m²?); office 1/60 m² | V\*; small-unit rule U |
 
 **Site check — Charoen Nakhon Rd, Khlong San (~13.7235 N, 100.5085 E, illustrative, not a real parcel).**
@@ -119,4 +119,5 @@ Sources (ASA copies of Gazette/by-law texts): GZ56 = Bangkok Comprehensive Plan 
 | 17 | Condo EIA row: < 4,000 m² → "Needs verification" (unit count unknown), not "Below threshold" | 80-unit trigger can't be ruled out from area | 2026-12-04 |
 | 18 | Hosting: Netlify (https://plot3d.netlify.app), base path `/`; repo private | User decision | 2026-12-04 |
 | 19 | Study area guard: Overture data extent inset 60 m, minus the Chao Phraya polygon, Khlong San bank only (1.47 km², 100.5013–100.5118 E, 13.7175–13.7297 N). Plot wholly/partly outside → message, results + 3D hidden, sketch editable | Outside it zone, road and neighbours are unmodelled; results would be wrong. User decision | 2026-12-04 |
+| 20 | EIA row: office screened by item 27.3 (≥ 23 m OR ≥ 10,000 m²); condo item 31 always Needs verification (usable area, units not modelled; GFA shown as context) | QA: 36 m / 9,106 m² office showed "Below threshold" (area-only rule was wrong). Item 27 text read in ONEP hearing doc quoting the in-force 2566 notice; the doc itself is a draft amendment, not in force | 2026-12-04 |
 | 11 | Milestone 1: one full flow on the real map (L-plot edit, ROW change, condo↔office; envelope, ≥2 concepts, area totals, source-linked checks update together; one floor schedule hand-checked; concept fail/disappear reasons shown). Then polish + deploy | User decision | 2026-12-04 |
