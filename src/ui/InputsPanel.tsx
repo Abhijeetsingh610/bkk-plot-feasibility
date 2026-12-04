@@ -9,13 +9,14 @@ interface Props {
   s: AppState
   ev: Evaluation
   data: SiteData
+  inside: boolean
   onPatch: (p: Partial<AppState>) => void
   onPreset: (id: string) => void
 }
 
 const ROW_MARKS = [9.9, 10, 16, 20.1, 29.9, 30]
 
-export function InputsPanel({ s, ev, data, onPatch, onPreset }: Props) {
+export function InputsPanel({ s, ev, data, inside, onPatch, onPreset }: Props) {
   const hs = data.heightStats
   return (
     <aside className="panel left">
@@ -86,8 +87,9 @@ export function InputsPanel({ s, ev, data, onPatch, onPreset }: Props) {
 
       <section>
         <h2>Site facts</h2>
+        {!inside && <p className="hint">Site facts are measured only for plots inside the Charoen Nakhon study area.</p>}
         <ul className="facts">
-          {ev.site.map((f) => (
+          {inside && ev.site.map((f) => (
             <li key={f.id}>
               <div className="fact-head"><span>{f.label}</span><StatusChip status={f.status} /></div>
               <div className="fact-val">{f.value}</div>
@@ -104,6 +106,7 @@ export function InputsPanel({ s, ev, data, onPatch, onPreset }: Props) {
         <div><i className="sw sw-est" /> Estimated height from footprint size ({hs.estimated ?? 0} buildings)</div>
         <div><i className="sw sw-env" /> Allowed envelope · <i className="sw sw-mass" /> Concept massing</div>
         <div><i className="sw sw-row" /> Road right-of-way (assumed)</div>
+        <div><i className="sw sw-study" /> Study area: plots must sit inside it</div>
         <p className="hint">Footprints: Overture Maps (Google Open Buildings, OSM, Microsoft). Only 4.5% carry a real height or floor count.</p>
       </section>
     </aside>

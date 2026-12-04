@@ -8,8 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "deploy": "bash scripts/deploy-pages.sh"
+    "test": "vitest run"
   },
   "dependencies": {
     "clipper-lib": "^6.4.2",

@@ -9,6 +9,8 @@ import { type EnvView, MapView } from './map/MapView'
 import { InputsPanel } from './ui/InputsPanel'
 import { ResultsPanel } from './ui/ResultsPanel'
 import { MapHud } from './ui/MapHud'
+import { StudyAreaPanel } from './ui/StudyAreaPanel'
+import { studyMessage, studyStatus } from './geo/studyArea'
 
 export interface AppState {
   plot: Ring
@@ -51,6 +53,9 @@ export default function App() {
     [s.plot, s.frontIdx, s.row, s.type, s.stationMode, s.opShare, site],
   )
   const concept = ev.concepts.find((c) => c.id === s.conceptId) ?? null
+  // Results are shown only for plots wholly inside the supported study area.
+  const study = useMemo(() => (data ? studyStatus(s.plot, data.studyArea) : 'inside'), [data, s.plot])
+  const inside = study === 'inside'
 
   const setPlot = (plot: Ring, frontIdx: number) => {
     const n = normalizePlot(plot, frontIdx)
@@ -84,6 +89,7 @@ export default function App() {
         s={s}
         ev={ev}
         data={data}
+        inside={inside}
         onPatch={patch}
         onPreset={(id) => {
           const p = PRESETS.find((x) => x.id === id)!
@@ -101,16 +107,20 @@ export default function App() {
           envView={s.envView}
           concept={concept}
           drawing={s.drawing}
+          suppressed={!inside}
           focusKey={focusKey}
           onPlotChange={setPlot}
           onFrontChange={(i) => patch({ frontIdx: i })}
           onDrawDone={onDrawDone}
         />
-        {!ev.ok && !s.drawing && <div className="map-banner error">{ev.errors.join(' ')}</div>}
+        {!s.drawing && study !== 'inside' && <div className="map-banner error">{studyMessage(study)}</div>}
+        {!ev.ok && !s.drawing && inside && <div className="map-banner error">{ev.errors.join(' ')}</div>}
         {s.drawing && <div className="map-banner">Click to place corners. Click the first corner or double-click to finish.</div>}
-        {ev.ok && !s.drawing && <MapHud ev={ev} conceptId={s.conceptId} envView={s.envView} />}
+        {ev.ok && inside && !s.drawing && <MapHud ev={ev} conceptId={s.conceptId} envView={s.envView} />}
       </main>
-      <ResultsPanel ev={ev} conceptId={s.conceptId} onSelect={(id) => patch({ conceptId: id })} />
+      {study === 'inside'
+        ? <ResultsPanel ev={ev} conceptId={s.conceptId} onSelect={(id) => patch({ conceptId: id })} />
+        : <StudyAreaPanel status={study} />}
     </div>
   )
 }

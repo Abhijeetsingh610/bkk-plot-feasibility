@@ -4,8 +4,12 @@ A browser tool that shows a Bangkok developer what they may build on a plot befo
 the rules that apply, the allowed building envelope, and concept designs that fit, each with a
 source-linked pass/fail checklist, in 3D on the real Charoen Nakhon (Khlong San) neighbourhood.
 
+**Live:** https://plot3d.netlify.app
+
 **Scope:** zone ย.8 (high-density residential) of the Bangkok Comprehensive Plan B.E. 2556, condominium and office,
-any valid parcel outline (concave included) with one public-road frontage.
+any valid parcel outline (concave included) with one public-road frontage, inside the **Charoen Nakhon study area**
+(green dashed line on the map): the Khlong San bank covered by the bundled site data, 60 m inside its edge.
+A plot wholly or partly outside it gets a message instead of results, and stays editable.
 
 ## Run
 
@@ -13,9 +17,10 @@ any valid parcel outline (concave included) with one public-road frontage.
 npm install
 npm run dev      # http://localhost:5173
 npm test         # rules engine + performance guard (vitest)
-npm run build
-npm run deploy   # test, build, publish dist/ to the gh-pages branch (GitHub Pages)
+npm run build    # static site in dist/
 ```
+
+Deployment: Netlify builds `main` on every push (`npm run build`, publish directory `dist`, base path `/`).
 
 ## How it works
 

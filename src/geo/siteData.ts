@@ -1,6 +1,7 @@
-import { ensureCCW, pointInRing, type Pt, type Ring, ringEdges, segDist } from '../engine/geom'
+import { ensureCCW, pointInRing, type Pt, type Ring, ringEdges, segDist, type Shape } from '../engine/geom'
 import type { SiteContext } from '../engine/types'
 import { toLocal } from './local'
+import { buildStudyArea } from './studyArea'
 
 interface Feature<G> { id?: number; properties: Record<string, string | number>; geometry: G }
 interface FC<G> { type: 'FeatureCollection'; features: Feature<G>[] }
@@ -18,6 +19,8 @@ export interface SiteData {
   riverEdges: [Pt, Pt][]
   riverRings: Ring[]
   stations: Station[]
+  /** Supported study area (local metres): see buildStudyArea. */
+  studyArea: Shape
 }
 
 async function getJson<T>(url: string): Promise<T> {
@@ -34,8 +37,10 @@ export async function loadSiteData(base: string): Promise<SiteData> {
     getJson<FC<PointG>>(`${base}data/stations.json`),
   ])
   const heightStats: Record<string, number> = {}
+  const ext = [Infinity, Infinity, -Infinity, -Infinity]
   const buildingCentroids = b.features.map((f, i) => {
     const ring = f.geometry.coordinates[0]
+    for (const [lng, lat] of ring) { ext[0] = Math.min(ext[0], lng); ext[1] = Math.min(ext[1], lat); ext[2] = Math.max(ext[2], lng); ext[3] = Math.max(ext[3], lat) }
     const n = ring.length - 1 || 1
     let x = 0
     let y = 0
@@ -55,7 +60,9 @@ export async function loadSiteData(base: string): Promise<SiteData> {
     const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates
     for (const poly of polys) riverRings.push(poly[0].map(toLocal))
   }
+  const extent: [Pt, Pt] = [toLocal([ext[0], ext[1]]), toLocal([ext[2], ext[3]])]
   return {
+    studyArea: buildStudyArea(extent, riverRings, [0, 0]), // seed: site origin on Charoen Nakhon, Khlong San bank
     buildingsUrl: `${base}data/buildings.json`,
     buildingCentroids,
     heightStats,

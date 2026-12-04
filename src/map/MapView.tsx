@@ -20,6 +20,8 @@ export interface MapViewProps {
   envView: EnvView
   concept: Concept | null
   drawing: boolean
+  /** Plot is not wholly inside the study area: hide envelope, concepts and road strip, keep the sketch editable. */
+  suppressed: boolean
   focusKey: number
   onPlotChange: (plot: Ring, frontIdx: number) => void
   onFrontChange: (idx: number) => void
@@ -119,6 +121,10 @@ export function MapView(props: MapViewProps) {
       add('mids', fc([]))
       add('buildable', fc([]))
       add('draft', fc([]))
+      const study = live.current.data.studyArea.map((p) => [closed(p.outer).map(toLngLat), ...p.holes.map((h) => closed(h).map(toLngLat))])
+      add('study', fc(study.map((rings) => ({ type: 'Feature', properties: { label: 'Study area · Charoen Nakhon, Khlong San' }, geometry: { type: 'Polygon', coordinates: rings } }))))
+      const world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]
+      add('study-mask', fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, ...study.map((rings) => [...rings[0]].reverse())] } }]))
       add('stations', fc(live.current.data.stations.map((s) => ({ type: 'Feature', properties: { name: s.name, line: s.line }, geometry: { type: 'Point', coordinates: s.lngLat } }))))
       add('station-rings', fc(live.current.data.stations.filter((s) => s.name.includes('Charoen Nakhon') || s.name.includes('Krung Thon Buri')).map((s) => ({ type: 'Feature', properties: { line: s.line }, geometry: { type: 'LineString', coordinates: circle(s.p, 500) } }))))
 
@@ -128,6 +134,9 @@ export function MapView(props: MapViewProps) {
       map.addLayer({ id: 'station-rings', type: 'line', source: 'station-rings', paint: { 'line-color': ['match', ['get', 'line'], 'gold', '#ca8a04', '#16a34a'], 'line-width': 1.5, 'line-dasharray': [3, 3], 'line-opacity': 0.8 } })
       map.addLayer({ id: 'stations', type: 'circle', source: 'stations', paint: { 'circle-radius': 6, 'circle-color': ['match', ['get', 'line'], 'gold', '#eab308', '#22c55e'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } })
       map.addLayer({ id: 'stations-label', type: 'symbol', source: 'stations', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#374151', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } })
+      map.addLayer({ id: 'study-mask', type: 'fill', source: 'study-mask', paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.16 } })
+      map.addLayer({ id: 'study-line', type: 'line', source: 'study', paint: { 'line-color': '#047857', 'line-width': 2.5, 'line-dasharray': [4, 2] } })
+      map.addLayer({ id: 'study-label', type: 'symbol', source: 'study', layout: { 'symbol-placement': 'line', 'symbol-spacing': 350, 'text-field': ['get', 'label'], 'text-size': 12, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, 0.9] }, paint: { 'text-color': '#065f46', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } })
       map.addLayer({ id: 'plot-fill', type: 'fill', source: 'plot', paint: { 'fill-color': '#ef4444', 'fill-opacity': 0.08 } })
       map.addLayer({ id: 'buildable', type: 'line', source: 'buildable', paint: { 'line-color': '#2563eb', 'line-width': 1.5, 'line-dasharray': [3, 2] } })
       map.addLayer({
@@ -260,7 +269,8 @@ export function MapView(props: MapViewProps) {
   function sync() {
     const map = mapRef.current
     if (!map || !readyRef.current) return
-    const { plot, frontIdx, row, ev, envView, concept, data, drawing } = live.current
+    const { plot, frontIdx, row, envView, concept, data, drawing, suppressed } = live.current
+    const ev = suppressed ? { ...live.current.ev, ok: false as const } : live.current.ev
     const f = plotFeatures(drawing ? [] : plot, frontIdx, row)
     const set = (id: string, d: GJ) => (map.getSource(id) as GeoJSONSource).setData(d)
     set('plot', f.plot)
@@ -279,7 +289,7 @@ export function MapView(props: MapViewProps) {
     layerRef.current?.update({ envelope: env, frame: ev.ok ? ev.frame : null, row, concept: ev.ok ? concept : null, blocked })
   }
 
-  useEffect(sync, [props.plot, props.frontIdx, props.row, props.ev, props.envView, props.concept, props.drawing])
+  useEffect(sync, [props.plot, props.frontIdx, props.row, props.ev, props.envView, props.concept, props.drawing, props.suppressed])
 
   useEffect(() => {
     const map = mapRef.current
