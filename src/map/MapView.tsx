@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Map as MlMap, NavigationControl, Popup, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -86,6 +86,7 @@ export function MapView(props: MapViewProps) {
   const live = useRef(props)
   useLayoutEffect(() => { live.current = props })
   const draft = useRef<Ring>([])
+  const [loaded, setLoaded] = useState(false)
 
   // create map once
   useEffect(() => {
@@ -148,6 +149,7 @@ export function MapView(props: MapViewProps) {
       map.addLayer({ id: 'draft', type: 'line', source: 'draft', paint: { 'line-color': '#7c3aed', 'line-width': 2.5, 'line-dasharray': [2, 1] } })
       readyRef.current = true
       sync()
+      map.once('idle', () => setLoaded(true))
     })
 
     // ---- editing ----
@@ -285,7 +287,12 @@ export function MapView(props: MapViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.focusKey])
 
-  return <div ref={el} className="map" />
+  return (
+    <>
+      <div ref={el} className="map" />
+      {!loaded && <div className="map-loading">Loading the Charoen Nakhon site in 3D…</div>}
+    </>
+  )
 }
 
 function centroid(r: Ring): Pt {

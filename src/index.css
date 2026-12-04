@@ -163,3 +163,5 @@ tr.r-fail td { background: #fff5f5; }
 .hud-env { font-size: 12px; }
 .hud-env .bad { color: #fca5a5; }
 .maplibregl-popup-content { font-size: 12px; }
+
+.map-loading { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(246 247 249 / 0.85); color: #374151; font-size: 14px; font-weight: 600; z-index: 2; }
